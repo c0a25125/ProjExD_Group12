@@ -29,6 +29,9 @@ GRAY = (70, 70, 90)
 BLUE = (80, 180, 255)
 PINK = (255, 100, 180)
 YELLOW = (255, 220, 80)
+MISS_COLOR = (150, 150, 150)
+GOOD_COLOR = (255, 220, 80)
+PERFECT_COLOR = (80, 255, 120)
 
 # レーンごとの色
 colors = [BLUE, PINK, PINK, BLUE]
@@ -186,6 +189,10 @@ def main():
     beat = 0
     elapsed = 0
     hit_until = 0
+    judge=""
+    judge_HP=[]
+    judge_score=[]
+
 
     while True:
         draw_background()
@@ -263,9 +270,13 @@ def main():
                         music = make_music(bpm, pattern)
                         music.play()
 
+                        #ゲーム画面遷移前の初期化処理
                         start_time = pg.time.get_ticks()
                         elapsed = 0
                         hit_until = 0
+                        judge = ""
+                        judge_HP.clear()
+                        judge_score.clear()
                         scene = "game"
 
                 # ゲーム画面
@@ -276,15 +287,20 @@ def main():
 
                         # 押したレーンのタイルを確認
                         for tile in tiles:
-
-                            # 判定ラインとの時間差を確認
-                            if tile.lane == lane:
-                                if abs(tile.hit_time - elapsed) <= 150:
-
-                                    # 成功したタイルを削除
-                                    tiles.remove(tile)
-                                    hit_until = elapsed + 150
-                                    break
+                            diff=abs(tile.hit_time - elapsed)
+                            if diff <= 150:
+                                if tile.lane != lane:
+                                    judge="miss"
+                                elif diff<=50:
+                                    judge="perfect"
+                                else:
+                                    judge="good"
+                                tiles.remove(tile)
+                                #判定結果の共有
+                                judge_HP.append(judge)
+                                judge_score.append(judge)
+                                hit_until = elapsed + 150
+                                break
 
                 # クリア画面
                 elif scene == "clear":
@@ -339,10 +355,19 @@ def main():
                 # 判定時間を過ぎたタイルを削除
                 if elapsed > tile.hit_time + 150:
                     tiles.remove(tile)
+                    judge = "miss"
+                    judge_HP.append(judge)
+                    judge_score.append(judge)
+                    hit_until = elapsed+150
 
             # 入力成功時の表示
             if elapsed < hit_until:
-                draw_text("HIT!", 50, 400, 480, YELLOW)
+                if judge=="good":
+                    draw_text("GOOD",50,400,480,GOOD_COLOR)
+                elif judge=="perfect":
+                    draw_text("PERFECT",50,400,480,PERFECT_COLOR)
+                elif judge=="miss":
+                    draw_text("MISS",50,400,480,MISS_COLOR)
 
             # 曲名を表示
             draw_text(songs[song_index][0], 35, 80, 40)
